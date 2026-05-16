@@ -1,0 +1,91 @@
+Phần 1 - Phân tích logic:
+Giải thích sự khác biệt cơ bản giữa HTTP POST và HTTP PUT về mục đích và tính chất 'idempotent'.
+Tại sao việc sử dụng POST cho cả tạo mới và cập nhật trong trường hợp được cung cấp ở trên lại dễ
+dẫn đến lỗi dữ liệu trùng lặp?
+---------------
+1. Sự khác biệt giữa HTTP POST và HTTP PUT
+HTTP POST
+Dùng để tạo mới tài nguyên.
+Server sẽ sinh ra tài nguyên mới và thường tự tạo ID.
+POST không idempotent.
+HTTP PUT
+Dùng để cập nhật tài nguyên đã tồn tại.
+Client chỉ rõ tài nguyên cần cập nhật thông qua URL.
+PUT là idempotent.
+2. Idempotent là gì?
+
+Một request được gọi là idempotent nếu:
+
+Gửi nhiều lần cùng một request thì kết quả cuối cùng trên server vẫn giống nhau.
+
+Ví dụ:
+
+PUT
+PUT /api/customers/1
+
+Body:
+
+{
+  "name": "Nguyen Van A",
+  "email": "a@gmail.com"
+}
+
+Gửi 1 lần hay 10 lần:
+
+Khách hàng id=1 vẫn chỉ có đúng dữ liệu đó.
+Không sinh thêm bản ghi mới.
+
+=> PUT là idempotent.
+
+POST
+POST /api/customers
+
+Body:
+
+{
+  "name": "Nguyen Van A",
+  "email": "a@gmail.com"
+}
+
+Mỗi lần gửi:
+
+Có thể tạo thêm một customer mới.
+
+=> POST không idempotent.
+
+3. Vì sao dùng POST cho cả tạo mới và cập nhật gây lỗi?
+
+Trong đoạn code:
+
+@PostMapping
+public ResponseEntity<Customer> createOrUpdateCustomer(...)
+
+POST đang xử lý:
+
+tạo mới
+cập nhật
+
+Điều này gây vấn đề:
+
+else {
+    customers.add(customer);
+    return new ResponseEntity<>(customer, HttpStatus.CREATED);
+}
+
+Nếu client gửi request cập nhật nhưng:
+
+ID không tồn tại
+hoặc gửi request nhiều lần quá nhanh
+hoặc dữ liệu bị lệch trạng thái
+
+thì server lại:
+
+customers.add(customer);
+
+=> tạo thêm customer mới.
+
+Kết quả:
+
+trùng dữ liệu
+sai nghiệp vụ
+mất tính nhất quán
